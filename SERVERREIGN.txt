@@ -1,0 +1,467 @@
+-- ServerReign FIH v2 (Part 1/4)
+if game.PlaceId ~= 91208628008828 then warn("FIH only") return end
+
+local P=game:GetService("Players")
+local RS=game:GetService("ReplicatedStorage")
+local UIS=game:GetService("UserInputService")
+local CAS=game:GetService("ContextActionService")
+local Run=game:GetService("RunService")
+local Tw=game:GetService("TweenService")
+local VIM=game:GetService("VirtualInputManager")
+local LP=P.LocalPlayer
+local PG=LP:WaitForChild("PlayerGui")
+
+local gui=Instance.new("ScreenGui")
+gui.Name="ServerReign_UI"; gui.ResetOnSpawn=false; gui.DisplayOrder=999; gui.Parent=PG
+
+local function cr(o,r) local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,r or 8); c.Parent=o end
+
+local main=Instance.new("Frame")
+main.Size=UDim2.fromOffset(290,280); main.Position=UDim2.new(0,14,0,90)
+main.BackgroundColor3=Color3.fromRGB(16,17,22); main.BorderSizePixel=0; main.Active=true; main.Parent=gui; cr(main,10)
+local st=Instance.new("UIStroke",main); st.Color=Color3.fromRGB(58,65,92); st.Thickness=1.2
+
+local top=Instance.new("Frame"); top.Size=UDim2.new(1,0,0,32)
+top.BackgroundColor3=Color3.fromRGB(22,24,32); top.BorderSizePixel=0; top.Parent=main; cr(top,10)
+
+local title=Instance.new("TextLabel")
+title.Size=UDim2.new(1,-64,1,0); title.Position=UDim2.fromOffset(12,0)
+title.BackgroundTransparency=1; title.Text="ServerReign v2"; title.TextColor3=Color3.fromRGB(235,240,255)
+title.Font=Enum.Font.GothamBold; title.TextSize=14; title.TextXAlignment=Enum.TextXAlignment.Left; title.Parent=top
+
+local btnMin=Instance.new("TextButton")
+btnMin.Size=UDim2.fromOffset(22,22); btnMin.Position=UDim2.new(1,-52,0,5)
+btnMin.BackgroundColor3=Color3.fromRGB(33,37,50); btnMin.Text="—"; btnMin.TextColor3=Color3.new(1,1,1)
+btnMin.Font=Enum.Font.GothamBold; btnMin.TextSize=12; btnMin.Parent=top; cr(btnMin,6)
+
+local btnClose=Instance.new("TextButton")
+btnClose.Size=UDim2.fromOffset(22,22); btnClose.Position=UDim2.new(1,-26,0,5)
+btnClose.BackgroundColor3=Color3.fromRGB(33,37,50); btnClose.Text="×"; btnClose.TextColor3=Color3.new(1,1,1)
+btnClose.Font=Enum.Font.GothamBold; btnClose.TextSize=15; btnClose.Parent=top; cr(btnClose,6)
+
+local mini=Instance.new("TextButton")
+mini.Size=UDim2.fromOffset(112,30); mini.Position=UDim2.new(0,14,0,90)
+mini.BackgroundColor3=Color3.fromRGB(22,24,32); mini.Text="ServerReign v2"; mini.TextColor3=Color3.fromRGB(235,240,255)
+mini.Font=Enum.Font.GothamBold; mini.TextSize=12; mini.Visible=false; mini.Parent=gui; cr(mini,8)
+local mst=Instance.new("UIStroke",mini); mst.Color=Color3.fromRGB(78,118,255); mst.Thickness=1.2
+
+local function drag(h,t)
+    local d,ds,sp
+    h.InputBegan:Connect(function(i)
+        if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then
+            d=true; ds=i.Position; sp=t.Position
+            i.Changed:Connect(function() if i.UserInputState==Enum.UserInputState.End then d=false end end)
+        end
+    end)
+    UIS.InputChanged:Connect(function(i)
+        if d and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then
+            local df=i.Position-ds
+            t.Position=UDim2.new(sp.X.Scale,sp.X.Offset+df.X,sp.Y.Scale,sp.Y.Offset+df.Y)
+        end
+    end)
+end
+drag(top,main); drag(mini,mini)
+
+btnMin.MouseButton1Click:Connect(function() main.Visible=false; mini.Visible=true end)
+mini.MouseButton1Click:Connect(function() mini.Visible=false; main.Visible=true end)
+btnClose.MouseButton1Click:Connect(function() gui:Destroy() end)
+
+local statusLbl=Instance.new("TextLabel")
+statusLbl.Size=UDim2.new(1,-20,0,42); statusLbl.Position=UDim2.fromOffset(10,38)
+statusLbl.BackgroundColor3=Color3.fromRGB(26,29,39); statusLbl.BorderSizePixel=0
+statusLbl.Text="กำลังเริ่ม..."; statusLbl.TextColor3=Color3.fromRGB(160,170,198)
+statusLbl.Font=Enum.Font.Code; statusLbl.TextSize=12; statusLbl.TextWrapped=true
+statusLbl.TextXAlignment=Enum.TextXAlignment.Left; statusLbl.Parent=main; cr(statusLbl,6)
+
+local statsLbl=Instance.new("TextLabel")
+statsLbl.Size=UDim2.new(1,-20,0,18); statsLbl.Position=UDim2.fromOffset(10,82)
+statsLbl.BackgroundTransparency=1; statsLbl.Text="Caught: 0 | Lost: 0"
+statsLbl.TextColor3=Color3.fromRGB(110,235,150); statsLbl.Font=Enum.Font.Code; statsLbl.TextSize=12
+statsLbl.TextXAlignment=Enum.TextXAlignment.Left; statsLbl.Parent=main
+-- Part 2/4
+local autoEnabled=true
+local toggleRow=Instance.new("TextButton")
+toggleRow.Size=UDim2.new(1,-20,0,32); toggleRow.Position=UDim2.fromOffset(10,104)
+toggleRow.BackgroundColor3=Color3.fromRGB(26,29,39); toggleRow.Text=""; toggleRow.AutoButtonColor=false
+toggleRow.Parent=main; cr(toggleRow,7)
+
+local toggleLbl=Instance.new("TextLabel")
+toggleLbl.Size=UDim2.new(1,-56,1,0); toggleLbl.Position=UDim2.fromOffset(10,0)
+toggleLbl.BackgroundTransparency=1; toggleLbl.Text="Auto Fishing: เปิด"
+toggleLbl.TextColor3=Color3.fromRGB(235,240,255); toggleLbl.Font=Enum.Font.GothamMedium
+toggleLbl.TextSize=13; toggleLbl.TextXAlignment=Enum.TextXAlignment.Left; toggleLbl.Parent=toggleRow
+
+local swBg=Instance.new("Frame")
+swBg.Size=UDim2.fromOffset(40,20); swBg.Position=UDim2.new(1,-50,0.5,-10)
+swBg.BackgroundColor3=Color3.fromRGB(78,118,255); swBg.BorderSizePixel=0; swBg.Parent=toggleRow; cr(swBg,10)
+
+local swKnob=Instance.new("Frame")
+swKnob.Size=UDim2.fromOffset(14,14); swKnob.Position=UDim2.fromOffset(23,3)
+swKnob.BackgroundColor3=Color3.new(1,1,1); swKnob.BorderSizePixel=0; swKnob.Parent=swBg; cr(swKnob,7)
+
+local castTime=1.005
+local sliderBox=Instance.new("Frame")
+sliderBox.Size=UDim2.new(1,-20,0,42); sliderBox.Position=UDim2.fromOffset(10,140)
+sliderBox.BackgroundColor3=Color3.fromRGB(26,29,39); sliderBox.BorderSizePixel=0; sliderBox.Parent=main; cr(sliderBox,7)
+
+local slLbl=Instance.new("TextLabel")
+slLbl.Size=UDim2.new(1,-90,0,18); slLbl.Position=UDim2.fromOffset(10,3)
+slLbl.BackgroundTransparency=1; slLbl.Text="Perfect Cast Time"
+slLbl.TextColor3=Color3.fromRGB(235,240,255); slLbl.Font=Enum.Font.GothamMedium
+slLbl.TextSize=12; slLbl.TextXAlignment=Enum.TextXAlignment.Left; slLbl.Parent=sliderBox
+
+local slVal=Instance.new("TextLabel")
+slVal.Size=UDim2.fromOffset(70,18); slVal.Position=UDim2.new(1,-78,0,3)
+slVal.BackgroundTransparency=1; slVal.Text="1.005s"; slVal.TextColor3=Color3.fromRGB(78,118,255)
+slVal.Font=Enum.Font.GothamBold; slVal.TextSize=12; slVal.TextXAlignment=Enum.TextXAlignment.Right; slVal.Parent=sliderBox
+
+local track=Instance.new("Frame")
+track.Size=UDim2.new(1,-20,0,8); track.Position=UDim2.fromOffset(10,26)
+track.BackgroundColor3=Color3.fromRGB(48,56,78); track.BorderSizePixel=0; track.Parent=sliderBox; cr(track,4)
+
+local fill=Instance.new("Frame")
+fill.Size=UDim2.new((1.005-0.8)/0.4,0,1,0); fill.BackgroundColor3=Color3.fromRGB(78,118,255)
+fill.BorderSizePixel=0; fill.Parent=track; cr(fill,4)
+
+local slidingCast=false
+local function setCastSlider(i)
+    local rel=math.clamp((i.Position.X-track.AbsolutePosition.X)/math.max(track.AbsoluteSize.X,1),0,1)
+    local v=math.floor((0.8+rel*0.4)/0.005+0.5)*0.005
+    castTime=math.clamp(v,0.8,1.2)
+    fill.Size=UDim2.new((castTime-0.8)/0.4,0,1,0)
+    slVal.Text=string.format("%.3fs",castTime)
+end
+track.InputBegan:Connect(function(i)
+    if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then slidingCast=true; setCastSlider(i) end
+end)
+UIS.InputChanged:Connect(function(i)
+    if slidingCast and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then setCastSlider(i) end
+end)
+UIS.InputEnded:Connect(function(i)
+    if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then slidingCast=false end
+end)
+-- Part 3/4
+local hookOffset=0.0
+local hookBox=Instance.new("Frame")
+hookBox.Size=UDim2.new(1,-20,0,42); hookBox.Position=UDim2.fromOffset(10,186)
+hookBox.BackgroundColor3=Color3.fromRGB(26,29,39); hookBox.BorderSizePixel=0; hookBox.Parent=main; cr(hookBox,7)
+
+local hoLbl=Instance.new("TextLabel")
+hoLbl.Size=UDim2.new(1,-90,0,18); hoLbl.Position=UDim2.fromOffset(10,3)
+hoLbl.BackgroundTransparency=1; hoLbl.Text="Hook Timing Offset"
+hoLbl.TextColor3=Color3.fromRGB(235,240,255); hoLbl.Font=Enum.Font.GothamMedium
+hoLbl.TextSize=12; hoLbl.TextXAlignment=Enum.TextXAlignment.Left; hoLbl.Parent=hookBox
+
+local hoVal=Instance.new("TextLabel")
+hoVal.Size=UDim2.fromOffset(70,18); hoVal.Position=UDim2.new(1,-78,0,3)
+hoVal.BackgroundTransparency=1; hoVal.Text="0ms"; hoVal.TextColor3=Color3.fromRGB(255,205,80)
+hoVal.Font=Enum.Font.GothamBold; hoVal.TextSize=12; hoVal.TextXAlignment=Enum.TextXAlignment.Right; hoVal.Parent=hookBox
+
+local hoTrack=Instance.new("Frame")
+hoTrack.Size=UDim2.new(1,-20,0,8); hoTrack.Position=UDim2.fromOffset(10,26)
+hoTrack.BackgroundColor3=Color3.fromRGB(48,56,78); hoTrack.BorderSizePixel=0; hoTrack.Parent=hookBox; cr(hoTrack,4)
+
+local centerMark=Instance.new("Frame")
+centerMark.Size=UDim2.new(0,2,1,0); centerMark.Position=UDim2.new(0.5,-1,0,0)
+centerMark.BackgroundColor3=Color3.fromRGB(255,205,80); centerMark.BorderSizePixel=0; centerMark.Parent=hoTrack
+
+local hoFill=Instance.new("Frame")
+hoFill.Size=UDim2.new(0,0,1,0); hoFill.Position=UDim2.new(0.5,0,0,0)
+hoFill.BackgroundColor3=Color3.fromRGB(255,205,80); hoFill.BorderSizePixel=0; hoFill.Parent=hoTrack; cr(hoFill,4)
+
+local slidingHook=false
+local function setHookSlider(i)
+    local rel=math.clamp((i.Position.X-hoTrack.AbsolutePosition.X)/math.max(hoTrack.AbsoluteSize.X,1),0,1)
+    local ms=math.floor((rel-0.5)*200+0.5)
+    hookOffset=math.clamp(ms/1000,-0.1,0.1)
+    if ms>=0 then
+        hoFill.Position=UDim2.new(0.5,0,0,0)
+        hoFill.Size=UDim2.new((0.5*ms/100),0,1,0)
+    else
+        hoFill.Position=UDim2.new(0.5+0.5*ms/100,0,0,0)
+        hoFill.Size=UDim2.new(-0.5*ms/100,0,1,0)
+    end
+    hoVal.Text=string.format("%+dms",ms)
+end
+hoTrack.InputBegan:Connect(function(i)
+    if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then slidingHook=true; setHookSlider(i) end
+end)
+UIS.InputChanged:Connect(function(i)
+    if slidingHook and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then setHookSlider(i) end
+end)
+UIS.InputEnded:Connect(function(i)
+    if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then slidingHook=false end
+end)
+
+local hintLbl=Instance.new("TextLabel")
+hintLbl.Size=UDim2.new(1,-20,0,32); hintLbl.Position=UDim2.fromOffset(10,232)
+hintLbl.BackgroundTransparency=1
+hintLbl.Text="Hook พลาดบ่อย → ลด offset (ซ้าย) / ได้ good → เพิ่ม offset (ขวา)"
+hintLbl.TextColor3=Color3.fromRGB(160,170,198); hintLbl.Font=Enum.Font.Gotham
+hintLbl.TextSize=10; hintLbl.TextWrapped=true; hintLbl.TextXAlignment=Enum.TextXAlignment.Left
+hintLbl.Parent=main
+
+local function setStatus(t) statusLbl.Text=tostring(t) end
+local function setToggleUI(on)
+    swBg.BackgroundColor3=on and Color3.fromRGB(78,118,255) or Color3.fromRGB(48,56,78)
+    Tw:Create(swKnob,TweenInfo.new(0.15),{Position=on and UDim2.fromOffset(23,3) or UDim2.fromOffset(3,3)}):Play()
+    toggleLbl.Text=on and "Auto Fishing: เปิด" or "Auto Fishing: ปิด"
+end
+-- Part 4/4
+local Net,Fish,FishFight
+local okReq,errReq=pcall(function()
+    local S=RS:WaitForChild("Shared",15)
+    Net=require(S:WaitForChild("Net",10))
+    Fish=require(S:WaitForChild("Defs",10):WaitForChild("Fish",10))
+    FishFight=require(S:WaitForChild("FishFight",10))
+end)
+if not okReq then setStatus("โหลดโมดูลไม่สำเร็จ: "..tostring(errReq)) return end
+
+local tapToReel=false
+pcall(function()
+    local C=LP:WaitForChild("PlayerScripts"):WaitForChild("Client",5)
+    local S=require(C:WaitForChild("Settings",5))
+    tapToReel=S.get("TapToReel")==true
+end)
+
+local onKeyCallback=nil
+pcall(function()
+    local old
+    old=hookmetamethod(game,"__namecall",function(self,...)
+        local m=getnamecallmethod()
+        if self==CAS and (m=="BindActionAtPriority" or m=="BindAction") then
+            local a={...}
+            if a[1]=="FishingKey" and type(a[2])=="function" then onKeyCallback=a[2] end
+        end
+        return old(self,...)
+    end)
+end)
+
+local lastMode=nil
+local function triggerKey(stEnum)
+    local isBegin=(stEnum==Enum.UserInputState.Begin)
+    if onKeyCallback then
+        local fake={KeyCode=Enum.KeyCode.Unknown,UserInputType=Enum.UserInputType.MouseButton1,UserInputState=stEnum}
+        local ok,err=pcall(onKeyCallback,"FishingKey",stEnum,fake)
+        if not ok then setStatus("CB err: "..tostring(err)) end
+        lastMode="cb"; return "cb"
+    end
+    local ok=pcall(function() VIM:SendKeyEvent(isBegin,Enum.KeyCode.Space,false,game) end)
+    if ok then lastMode="space"; return "space" end
+    if isBegin and keypress then pcall(keypress,Enum.KeyCode.Space); lastMode="kp"; return "kp" end
+    if not isBegin and lastMode=="kp" and keyrelease then pcall(keyrelease,Enum.KeyCode.Space); lastMode=nil; return "kp" end
+    local sig=isBegin and UIS.InputBegan or UIS.InputEnded
+    if firesignal then
+        local fake={KeyCode=Enum.KeyCode.Space,UserInputType=Enum.UserInputType.Keyboard,UserInputState=stEnum}
+        pcall(firesignal,sig,fake,false); return "fire"
+    end
+    return "none"
+end
+
+local function vimSpaceTap()
+    pcall(function() VIM:SendKeyEvent(true,Enum.KeyCode.Space,false,game) end)
+    task.wait(0.05)
+    pcall(function() VIM:SendKeyEvent(false,Enum.KeyCode.Space,false,game) end)
+end
+
+local currentFight=nil
+local hookedStep=false
+if type(FishFight)=="table" and type(FishFight.step)=="function" then
+    local oldStep=FishFight.step
+    hookedStep=pcall(function()
+        FishFight.step=function(f,dt,pe,h)
+            currentFight=f
+            local out=oldStep(f,dt,pe,h)
+            if out then currentFight=nil end
+            return out
+        end
+    end)
+end
+
+local function findFight(fn,depth)
+    if type(fn)~="function" or depth>2 then return nil end
+    for i=1,60 do
+        local ok,n,v=pcall(debug.getupvalue,fn,i)
+        if not ok or n==nil then break end
+        if type(v)=="table" and v.phase~=nil and (v.notes~=nil or v.progress~=nil or v.surging~=nil) then return v end
+        if type(v)=="function" then local f=findFight(v,depth+1); if f then return f end end
+    end
+    return nil
+end
+if not hookedStep and getconnections then
+    task.spawn(function()
+        while task.wait(0.3) do
+            local ok,cs=pcall(getconnections,Run.RenderStepped)
+            if ok and cs then
+                for _,c in next,cs do
+                    if c.Function then local f=findFight(c.Function,0); if f then currentFight=f break end end
+                end
+            end
+        end
+    end)
+end
+
+local caughtCount,lostCount=0,0
+local busyCast,lastCastAt=false,0
+local ourHeld=false
+local hookScheduled=false
+local biteToken=0
+local lastTapNote=nil
+local lastFinaleTapAt=0
+
+local function updateStats()
+    statsLbl.Text=("Caught: %d | Lost: %d | cb:%s"):format(caughtCount,lostCount,tostring(onKeyCallback~=nil))
+end
+
+local function setHeld(desired)
+    if desired==ourHeld then return end
+    ourHeld=desired
+    if currentFight and currentFight.phase=="reel" and tapToReel then
+        triggerKey(Enum.UserInputState.Begin)
+    else
+        triggerKey(desired and Enum.UserInputState.Begin or Enum.UserInputState.End)
+    end
+end
+
+toggleRow.MouseButton1Click:Connect(function()
+    autoEnabled=not autoEnabled
+    setToggleUI(autoEnabled)
+    if not autoEnabled then setHeld(false); setStatus("ปิด Auto") else setStatus("เปิด Auto") end
+end)
+
+pcall(function()
+    Net.event("FishingUpdate").OnClientEvent:Connect(function(ev,...)
+        if ev=="Waiting" then
+            setStatus("เหวี่ยงสำเร็จ รอปลากัด...")
+        elseif ev=="Bite" then
+    local rarity=select(1,...)
+    if autoEnabled and not hookScheduled then
+        hookScheduled=true; biteToken+=1; local myToken=biteToken
+        local speed=1; pcall(function() speed=Fish.Rarities[rarity].fight.speed end)
+        local high=(rarity=="Legendary" or rarity=="Mythic" or rarity=="Secret")
+        local approach=0.7-0.3*speed+(high and 0.35 or 0)
+        local circles=1; pcall(function() local c=FishFight.hookCircles(rarity); circles=(c<=1) and 1 or c end)
+        task.spawn(function()
+            local t=0
+            while autoEnabled and biteToken==myToken and t<5 do
+                if LP:GetAttribute("FishState")=="bite" then break end
+                task.wait(0.02); t+=0.02
+            end
+            if not autoEnabled or biteToken~=myToken or LP:GetAttribute("FishState")~="bite" then
+                hookScheduled=false; setStatus("รอ bite timeout") return
+            end
+            local due=0.35+approach+hookOffset
+            setStatus(("Hook [%s] %d วง due=%.2fs (%+dms)"):format(tostring(rarity),circles,due,math.floor(hookOffset*1000+0.5)))
+            for i=0,circles-1 do
+                task.delay(due+i*0.8,function()
+                    local isLast=(i==circles-1)
+                    if not autoEnabled or biteToken~=myToken then if isLast then hookScheduled=false end return end
+                    local fs=LP:GetAttribute("FishState")
+                    if fs~="bite" then setStatus(("Hook ยกเลิก: %s"):format(tostring(fs))) if isLast then hookScheduled=false end return end
+                    local mode=triggerKey(Enum.UserInputState.Begin)
+                    task.wait(0.05); triggerKey(Enum.UserInputState.End)
+                    setStatus(("Hook #%d/%d [%s] %s"):format(i+1,circles,tostring(rarity),tostring(mode)))
+                    for _,d in ipairs({0.04,0.08,0.12,0.16}) do
+                        task.delay(d,function()
+                            if not autoEnabled or biteToken~=myToken then return end
+                            if LP:GetAttribute("FishState")=="bite" then
+                                setStatus(("Hook #%d Retry+%.0fms"):format(i+1,d*1000))
+                                vimSpaceTap()
+                            end
+                        end)
+                    end
+                    if isLast then task.delay(1.5,function() if biteToken==myToken then hookScheduled=false end end) end
+                end)
+            end
+        end)
+    end
+        elseif ev=="Caught" then
+            hookScheduled=false; biteToken+=1; currentFight=nil
+            caughtCount+=1; updateStats(); setStatus("ได้ปลาแล้ว! 🎉")
+        elseif ev=="Lost" then
+            hookScheduled=false; biteToken+=1; currentFight=nil
+            lostCount+=1; updateStats(); setStatus("ปลาหลุด... รอรอบใหม่")
+        end
+    end)
+end)
+
+task.spawn(function()
+    while task.wait(0.2) do
+        if not autoEnabled or busyCast or os.clock()-lastCastAt<2 then continue end
+        local s=LP:GetAttribute("FishState")
+        local rodOut=LP:GetAttribute("RodOut")
+        if s=="ready" and rodOut==true then
+            busyCast=true; lastCastAt=os.clock()
+            setStatus("เริ่ม Charge")
+            triggerKey(Enum.UserInputState.Begin)
+            task.wait(0.08)
+            if LP:GetAttribute("FishState")~="charging" then
+                setStatus("Charge ไม่เริ่ม: หันกล้องไปน้ำ / กระเป๋าเต็ม")
+                busyCast=false; continue
+            end
+            task.wait(math.max(castTime-0.08,0))
+            if autoEnabled then
+                setStatus("ปล่อย Cast")
+                triggerKey(Enum.UserInputState.End)
+            end
+            task.wait(0.6); busyCast=false
+        end
+    end
+end)
+
+local currentRarity="Common"
+pcall(function()
+    Net.event("FishingUpdate").OnClientEvent:Connect(function(ev,...)
+        if ev=="Bite" then
+            local r=select(1,...)
+            if r then currentRarity=r end
+        end
+    end)
+end)
+
+Run.Heartbeat:Connect(function()
+    if not autoEnabled or not currentFight then
+        if ourHeld then setHeld(false) end
+        return
+    end
+    local fight=currentFight
+    if fight.phase=="reel" then
+        local grace=0
+        pcall(function() grace=FishFight.graceLeft(fight) or 0 end)
+        local surging=(fight.surging or 0)>0
+        local tension=fight.tension or 0
+        setHeld((grace>0) or ((not surging) and tension<0.85))
+        setStatus(("สู้กับปลา | %.0f%% %s"):format((fight.progress or 0)*100,surging and "[ดึง!]" or ""))
+    elseif fight.phase=="finale" then
+        local notes=fight.notes
+        local idx=fight.nextNote or 1
+        local note=notes and notes[idx]
+        if not note then setHeld(false); return end
+        local lead=note.time-fight.time
+        if note.hold and note.hold>0 then
+            if ourHeld then setHeld(false) end
+            local clicks=note.clicks or 0
+            local needed=note.needed or 1
+            local inHold=(lead<=0.02) and (lead>=-(note.hold+0.05)) and (not note.result) and (clicks<needed)
+            if inHold then
+                local isHigh=(currentRarity=="Legendary" or currentRarity=="Mythic" or currentRarity=="Secret")
+                local tapGap=isHigh and 0.015 or 0.025
+                if os.clock()-lastFinaleTapAt>=tapGap then
+                    lastFinaleTapAt=os.clock()
+                    triggerKey(Enum.UserInputState.Begin)
+                    task.delay(0.01,function() triggerKey(Enum.UserInputState.End) end)
+                end
+                setStatus(("Finale: กดรัวๆ %d/%d [%s]"):format(clicks,needed,tostring(currentRarity)))
+            end
+        else
+            if lead<=0.03 and lead>=-0.08 and lastTapNote~=note then
+                lastTapNote=note; setHeld(true); setStatus("Finale: Tap")
+                task.delay(0.04,function() if ourHeld then setHeld(false) end end)
+            end
+        end
+    end
+end)
+
+updateStats()
+setStatus("พร้อม | เก็บ-ชูเบ็ดหลังรัน + หันกล้องไปน้ำ")
+print(">>> ServerReign v2 พร้อม <<<")
